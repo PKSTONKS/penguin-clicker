@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Penguin Clicker Pro</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght=300;400;600;800&display=swap');
+        
+        * { box-sizing: border-box; user-select: none; }
+        
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            color: #f8fafc; 
+            display: flex; 
+            height: 100vh; 
+            margin: 0; 
+            overflow: hidden; 
+            background: #090d16;
+        }
+        
+        /* Premium Floating Glass Shop Panel */
+        #shop { 
+            width: 380px; 
+            background: rgba(15, 23, 42, 0.6); 
+            backdrop-filter: blur(20px); 
+            border-right: 1px solid rgba(255, 255, 255, 0.08); 
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 25px 15px; 
+            box-shadow: 10px 0 30px rgba(0,0,0,0.3);
+            z-index: 100;
+            position: relative;
+        }
+
+        .shop-header {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            padding-left: 10px;
+            background: linear-gradient(135deg, #f8fafc, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            flex-shrink: 0;
+        }
+
+        #upgradeList {
+            flex-grow: 1;
+            overflow-y: auto;
+            scrollbar-width: none;
+            padding-bottom: 20px;
+        }
+        #upgradeList::-webkit-scrollbar { display: none; }
+
+        /* Save & Load Interface Engine */
+        .save-system {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px;
+            padding: 15px;
+            margin-top: 10px;
+            flex-shrink: 0;
+        }
+        .save-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .save-input-row input {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: #fbbf24;
+            font-family: monospace;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        .save-input-row input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+        .save-btn {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #f8fafc;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .save-btn:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: #38bdf8;
+            color: #38bdf8;
+        }
+
+        /* Upgrade Layout */
+        .upgrade { 
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); 
+            border: 1px solid rgba(255, 255, 255, 0.06); 
+            margin-bottom: 14px; 
+            padding: 18px 22px; 
+            border-radius: 24px; 
+            cursor: pointer; 
+            transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1); 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .upgrade:hover:not(.locked) { 
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(59, 130, 246, 0.05)); 
+            border-color: rgba(56, 189, 248, 0.3); 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px rgba(56, 189, 248, 0.2);
+        }
+        .upgrade:active:not(.locked) { transform: translateY(-1px); }
+        .upgrade.locked { opacity: 0.25; filter: grayscale(1); cursor: not-allowed; }
+        
+        .name { font-weight: 600; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; }
+        .type-label { font-size: 0.65rem; padding: 4px 12px; border-radius: 50px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+        .type-auto { background: linear-gradient(135deg, #059669, #10b981); color: white; }
+        .type-click { background: linear-gradient(135deg, #d97706, #f59e0b); color: white; }
+        .cost-row { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.85rem; color: #94a3b8; }
+        .cost-val { color: #fbbf24; font-weight: 600; }
+
+        /* Environmental Stage */
+        .game { 
+            flex-grow: 1; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #020617, #0b1528);
+            transition: filter 2s ease-in-out;
+        }
+
+        /* Branding Overlay */
+        .corp-branding {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(248, 250, 252, 0.75);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            z-index: 60;
+            border-bottom: 2px solid rgba(56, 189, 248, 0.4);
+            padding-bottom: 4px;
+        }
+
+        /* Day & Night Environment Light Filters */
+        .sky-canvas {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, #6baed6, #9ecae1 40%, #c6dbef);
+            opacity: 0;
+            transition: opacity 10s ease-in-out;
+            z-index: 1;
+        }
+
+        /* Celestial Sky Cycle Engine (1200s = 20 mins) */
+        .celestial-ring {
+            position: absolute;
+            top: 40%; left: 50%;
+            width: 1400px; height: 1400px;
+            margin-left: -700px; margin-top: -700px;
+            z-index: 2;
+            animation: cosmicRotation 1200s linear infinite;
+        }
+        @keyframes cosmicRotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sun {
+            position: absolute;
+            top: 40px; left: 660px; width: 80px; height: 80px;
+            background: radial-gradient(circle, #fffde7 30%, #fdd835 60%, rgba(253,216,53,0));
+            border-radius: 50%;
+            box-shadow: 0 0 60px #fded75;
+        }
+        .moon {
+            position: absolute;
+            bottom: 40px; left: 660px; width: 65px; height: 65px;
+            background: radial-gradient(circle, #ffffff 40%, #e0f2fe 80%);
+            border-radius: 50%;
+            box-shadow: 0 0 40px rgba(255,255,255,0.4);
+        }
+
+        /* Ambient Ocean & Glacier Layout */
+        .ocean-floor {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%; height: 42%;
+            background: #031127;
+            border-top: 2px solid rgba(255,255,255,0.1);
+            z-index: 10;
+            transition: background 10s ease-in-out;
+        }
+
+        /* Distant Buddies on Icebergs */
+        .buddies-container {
+            position: absolute;
+            bottom: 38%; left: 0; width: 100%; height: 80px;
+            z-index: 9;
+            display: flex;
+            justify-content: space-around;
+            padding: 0 10%;
+            pointer-events: none;
+        }
+        .distant-berg {
+            width: 90px; height: 45px;
+            background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+            clip-path: polygon(10% 100%, 30% 20%, 65% 40%, 90% 100%);
+            position: relative;
+            transform-origin: bottom center;
+        }
+        .distant-berg:nth-child(1) { animation: icebergBob 5s ease-in-out infinite alternate; }
+        .distant-berg:nth-child(2) { animation: icebergBob 6s ease-in-out infinite alternate -2s; transform: scaleX(-1); }
+        .distant-berg:nth-child(3) { animation: icebergBob 5.5s ease-in-out infinite alternate -1s; }
+
+        .distant-penguin {
+            position: absolute;
+            top: -24px; left: 30px;
+            width: 20px; height: 30px;
+            transform: scale(0.6);
+        }
+
+        @keyframes icebergBob {
+            0% { transform: translateY(0) rotate(-1deg); }
+            100% { transform: translateY(4px) rotate(1.5deg); }
+        }
+
+        /* Main Foreground Home Glacier */
+        .home-glacier {
+            position: absolute;
+            bottom: -40px; left: 50%;
+            width: 620px; height: 280px;
+            margin-left: -310px;
+            background: linear-gradient(160deg, #ffffff 20%, #cbd5e1 50%, #475569 90%);
+            clip-path: polygon(5% 70%, 20% 15%, 50% 5%, 82% 22%, 95% 70%, 85% 100%, 15% 100%);
+            z-index: 12;
+            box-shadow: inset 0 15px 30px rgba(255,255,255,0.8), 0 20px 50px rgba(0,0,0,0.5);
+            transition: filter 10s ease-in-out;
+        }
+        .glacier-shimmer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), transparent 60%);
+            pointer-events: none;
+        }
+
+        /* Character Core Overlay */
+        #cookie { 
+            position: absolute;
+            bottom: 110px;
+            left: 50%;
+            margin-left: -160px;
+            width: 320px; 
+            height: 320px; 
+            cursor: pointer; 
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            filter: drop-shadow(0 15px 30px rgba(0,0,0,0.4));
+            z-index: 20;
+        }
+        #cookie svg { width: 100%; height: 100%; }
+        
+        /* UI HUD Elements */
+        .hud-wrapper {
+            position: absolute;
+            top: 40px;
+            z-index: 50;
+            text-align: center;
+            pointer-events: none;
+        }
+        #count { font-size: 5.5rem; font-weight: 800; margin: 0; line-height: 1; text-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+        .cps-readout { color: #f1f5f9; font-size: 0.95rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-top: 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+        .time-tracker { color: #64748b; font-size: 0.8rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-top: 6px; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+        
+        .pop-text {
+            position: absolute;
+            font-weight: 800;
+            font-size: 1.8rem;
+            color: #ffffff;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            pointer-events: none;
+            animation: floatUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            z-index: 80;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8) translateY(0); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2) translateY(-120px) rotate(5deg); }
+        }
+
+        /* Right Meter Column */
+        .right-bar { width: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; position: relative; background: rgba(15, 23, 42, 0.2); backdrop-filter: blur(5px); }
+        .bar-bg { height: 60%; width: 22px; background: rgba(15, 23, 42, 0.6); border-radius: 50px; padding: 3px; border: 1px solid rgba(255,255,255,0.06); }
+        #fill { width: 100%; height: 0%; background: linear-gradient(to top, #06b6d4, #3b82f6); border-radius: 50px; transition: height 0.2s ease; }
+        .meter-label { font-size: 0.65rem; font-weight: 800; color: #94a3b8; letter-spacing: 2px; text-transform: uppercase; writing-mode: vertical-rl; margin-top: 15px; }
+        #status { position: absolute; bottom: 40px; font-size: 1.2rem; font-weight: 800; letter-spacing: 4px; text-transform: uppercase; background: linear-gradient(90deg, #38bdf8, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; z-index: 50; }
+    </style>
+</head>
+<body>
+
+    <div id="shop">
+        <div class="shop-header">UPGRADES</div>
+        <div id="upgradeList"></div>
+        
+        <!-- Alphanumeric Save Interface Console -->
+        <div class="save-system">
+            <div class="save-input-row">
+                <input type="text" id="saveCodeField" placeholder="Paste 30-char Key Here" onclick="this.select()">
+            </div>
+            <div style="display:flex; gap:10px; justify-content: space-between;">
+                <button class="save-btn" onclick="generateSaveKey()">Generate Key</button>
+                <button class="save-btn" onclick="loadSaveKey()" style="color:#38bdf8; border-color:rgba(56,189,248,0.3);">Load Key</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game" id="gameCanvas">
+        <!-- Pinguin Corp Branding Widget -->
+        <div class="corp-branding">Pinguin Corp</div>
+
+        <!-- Environmental Day Overlay System -->
+        <div class="sky-canvas" id="daySky"></div>
+        
+        <!-- Rotating Cosmic Tracker -->
+        <div class="celestial-ring">
+            <div class="sun"></div>
+            <div class="moon"></div>
+        </div>
+
+        <!-- Distant Buddies Backdrop Layers -->
+        <div class="buddies-container">
+            <div class="distant-berg">
+                <div class="distant-penguin"><svg viewBox="0 0 100 100"><path d="M 50,18 C 67,18 75,44 75,70 C 75,84 64,86 50,86 C 36,86 25,84 25,70 C 25,44 33,18 50,18 Z" fill="#0f172a"/><path d="M 50,28 C 63,28 67,47 67,68 C 67,81 58,83 50,83 C 42,83 33,81 33,68 C 33,47 37,28 50,28 Z" fill="#fff"/></svg></div>
+            </div>
+            <div class="distant-berg">
+                <div class="distant-penguin"><svg viewBox="0 0 100 100"><path d="M 50,18 C 67,18 75,44 75,70 C 75,84 64,86 50,86 C 36,86 25,84 25,70 C 25,44 33,18 50,18 Z" fill="#0f172a"/><path d="M 50,28 C 63,28 67,47 67,68 C 67,81 58,83 50,83 C 42,83 33,81 33,68 C 33,47 37,28 50,28 Z" fill="#fff"/></svg></div>
+            </div>
+            <div class="distant-berg">
+                <div class="distant-penguin"><svg viewBox="0 0 100 100"><path d="M 50,18 C 67,18 75,44 75,70 C 75,84 64,86 50,86 C 36,86 25,84 25,70 C 25,44 33,18 50,18 Z" fill="#0f172a"/><path d="M 50,28 C 63,28 67,47 67,68 C 67,81 58,83 50,83 C 42,83 33,81 33,68 C 33,47 37,28 50,28 Z" fill="#fff"/></svg></div>
+            </div>
+        </div>
+
+        <!-- Ambient Ocean Matrix Layer -->
+        <div class="ocean-floor" id="oceanLayer"></div>
+
+        <!-- Standing Foreground Home Base Glacier -->
+        <div class="home-glacier" id="glacierLayer">
+            <div class="glacier-shimmer"></div>
+        </div>
+
+        <div class="hud-wrapper">
+            <h1 id="count">0</h1>
+            <div class="cps-readout" id="cpsContainer">0 pinguins / sec</div>
+            <div class="time-tracker" id="timeContainer">Time: 00:00:00</div>
+        </div>
+        
+        <div id="cookie">
+            <svg viewBox="0 0 100 100">
+                <defs>
+                    <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#1e293b" />
+                        <stop offset="40%" stop-color="#0f172a" />
+                        <stop offset="100%" stop-color="#020617" />
+                    </linearGradient>
+                    <linearGradient id="bellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ffffff" />
+                        <stop offset="100%" stop-color="#e2e8f0" />
+                    </linearGradient>
+                    <linearGradient id="beakGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fbbf24" />
+                        <stop offset="100%" stop-color="#d97706" />
+                    </linearGradient>
+                    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+                        <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-opacity="0.3"/>
+                    </filter>
+                </defs>
+                <ellipse cx="36" cy="85" rx="8" ry="4.5" fill="url(#beakGrad)" />
+                <ellipse cx="64" cy="85" rx="8" ry="4.5" fill="url(#beakGrad)" />
+                <path d="M 29,46 C 11,49 5,61 9,72 C 12,74 21,67 27,57 Z" fill="url(#bodyGrad)" />
+                <path d="M 71,46 C 89,49 95,61 91,72 C 88,74 79,67 73,57 Z" fill="url(#bodyGrad)" />
+                <path d="M 50,18 C 67,18 75,44 75,70 C 75,84 64,86 50,86 C 36,86 25,84 25,70 C 25,44 33,18 50,18 Z" fill="url(#bodyGrad)" />
+                <path d="M 50,28 C 63,28 67,47 67,68 C 67,81 58,83 50,83 C 42,83 33,81 33,68 C 33,47 37,28 50,28 Z" fill="url(#bellyGrad)" />
+                <circle cx="43" cy="42" r="3.2" fill="#0f172a" />
+                <circle cx="44" cy="41" r="1" fill="#ffffff" />
+                <circle cx="57" cy="42" r="3.2" fill="#0f172a" />
+                <circle cx="58" cy="41" r="1" fill="#ffffff" />
+                <path d="M 43,46 Q 50,44 57,46 L 50,55 Z" fill="url(#beakGrad)" filter="url(#shadow)" />
+            </svg>
+        </div>
+        
+        <div id="status"></div>
+    </div>
+    
+    <div class="right-bar">
+        <div class="bar-bg"><div id="fill"></div></div>
+        <div class="meter-label">Frenzy Meter</div>
+    </div>
+
+<script>
+    let count = 0, clickPower = 1, autoCPS = 0, totalSecondsPlayed = 0;
+    
+    const upgradeNames = [
+        "Glacier Drill", "Auto-Feeder Machine", "Deep Sea Sonar", "Sardine Factory", 
+        "Igloo Architecture", "Subzero Greenhouse", "Cryo Tech Laboratory", 
+        "Antarctic Pipeline", "Thermal Colony Core", "Quantum Frost Engine"
+    ];
+
+    let upgrades = Array.from({length: 100}, (_, i) => {
+        const earlyPowers = [1, 3, 8, 20, 50, 120, 300, 750, 1800, 4500];
+        let calculatedPower = i < earlyPowers.length ? earlyPowers[i] : Math.floor(4500 * Math.pow(1.28, i - 9));
+        let baseName = i < upgradeNames.length ? upgradeNames[i] : `Industrial Matrix v${i + 1}`;
+        let type = i % 2 === 0 ? 'auto' : 'click';
+
+        if (type === 'auto') {
+            calculatedPower = Math.floor(calculatedPower / 2);
+        }
+        calculatedPower = Math.max(1, Math.floor(calculatedPower / 10));
+        
+        return { 
+            name: baseName, 
+            baseCost: Math.floor(25 * Math.pow(1.4, i)),
+            owned: 0,
+            power: calculatedPower, 
+            type: type 
+        };
+    });
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playPopSound() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime); 
+        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.05); 
+        gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.06);
+    }
+
+    function getPrice(u) { return Math.floor(u.baseCost * Math.pow(1.15, u.owned)); }
+
+    function formatTime(totalSecs) {
+        const hrs = Math.floor(totalSecs / 3600).toString().padStart(2, '0');
+        const mins = Math.floor((totalSecs % 3600) / 60).toString().padStart(2, '0');
+        const secs = (totalSecs % 60).toString().padStart(2, '0');
+        return `Time: ${hrs}:${mins}:${secs}`;
+    }
+
+    function render() {
+        const list = document.getElementById("upgradeList");
+        list.innerHTML = "";
+        upgrades.forEach((u, i) => {
+            let price = getPrice(u);
+            const div = document.createElement("div");
+            div.className = `upgrade ${count >= price ? 'unlocked' : 'locked'}`;
+            div.innerHTML = `
+                <div class="name">
+                    <span>${u.name} <span style="font-size:0.85rem; color:#64748b; font-weight:400;">x${u.owned}</span></span>
+                    <span class="type-label ${u.type === 'auto' ? 'type-auto' : 'type-click'}">${u.type}</span>
+                </div>
+                <div class="cost-row">
+                    <span>+${u.power.toLocaleString()} ${u.type === 'auto' ? 'CPS' : 'CPC'}</span>
+                    <span>Cost: <span class="cost-val">${price.toLocaleString()}</span></span>
+                </div>
+            `;
+            div.onclick = () => buy(i);
+            list.appendChild(div);
+        });
+        document.getElementById("count").innerText = Math.floor(count).toLocaleString();
+        document.getElementById("cpsContainer").innerText = `${autoCPS.toLocaleString()} pinguins / sec`;
+        document.getElementById("timeContainer").innerText = formatTime(totalSecondsPlayed);
+    }
+
+    function buy(i) {
+        let u = upgrades[i];
+        let price = getPrice(u);
+        if (count >= price) {
+            count -= price;
+            u.owned++;
+            if (u.type === 'click') clickPower += u.power;
+            else autoCPS += u.power;
+            playPopSound();
+            render();
+        }
+    }
+
+    /* 30-Character Encoded Save System */
+    const chars36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    
+    function base36Encode(val, length) {
+        let str = "";
+        let num = Math.floor(val);
+        while (num > 0) {
+            str = chars36[num % 36] + str;
+            num = Math.floor(num / 36);
+        }
+        return str.padStart(length, '0').slice(-length);
+    }
+
+    function base36Decode(str) {
+        let num = 0;
+        for (let i = 0; i < str.length; i++) {
+            num = num * 36 + chars36.indexOf(str[i].toUpperCase());
+        }
+        return num;
+    }
+
+    function generateSaveKey() {
+        // Strict bit allocation summing up to precisely 30 chars
+        const bCount = base36Encode(count, 10);      // 10 chars for Wallet
+        const bClick = base36Encode(clickPower, 8); // 8 chars for Clickers
+        const bAuto = base36Encode(autoCPS, 7);     // 7 chars for Auto-Farm
+        const bTime = base36Encode(totalSecondsPlayed, 5); // 5 chars for Time Played (~60M seconds cap)
+        
+        const generatedKey = bCount + bClick + bAuto + bTime;
+        document.getElementById("saveCodeField").value = generatedKey;
+        
+        navigator.clipboard.writeText(generatedKey).catch(() => {});
+    }
+
+    function loadSaveKey() {
+        const rawInput = document.getElementById("saveCodeField").value.trim().toUpperCase();
+        if (rawInput.length !== 30) {
+            alert("Invalid key! Must be exactly 30 characters long.");
+            return;
+        }
+
+        try {
+            const parsedCount = base36Decode(rawInput.slice(0, 10));
+            const parsedClick = base36Decode(rawInput.slice(10, 18));
+            const parsedAuto = base36Decode(rawInput.slice(18, 25));
+            const parsedTime = base36Decode(rawInput.slice(25, 30));
+
+            if (isNaN(parsedCount) || isNaN(parsedClick) || isNaN(parsedAuto) || isNaN(parsedTime)) {
+                throw new Error("Decoding Corrupted");
+            }
+
+            count = parsedCount;
+            clickPower = parsedClick;
+            autoCPS = parsedAuto;
+            totalSecondsPlayed = parsedTime;
+
+            let currentClickPool = clickPower - 1;
+            let currentAutoPool = autoCPS;
+
+            upgrades.forEach(u => {
+                u.owned = 0;
+            });
+
+            for (let i = 0; i < upgrades.length; i++) {
+                let u = upgrades[i];
+                if (u.type === 'click' && currentClickPool >= u.power) {
+                    let maxAfford = Math.floor(currentClickPool / u.power);
+                    u.owned = maxAfford;
+                    currentClickPool -= maxAfford * u.power;
+                } else if (u.type === 'auto' && currentAutoPool >= u.power) {
+                    let maxAfford = Math.floor(currentAutoPool / u.power);
+                    u.owned = maxAfford;
+                    currentAutoPool -= maxAfford * u.power;
+                }
+            }
+
+            render();
+            playPopSound();
+        } catch(e) {
+            alert("Failed to read save signature string data.");
+        }
+    }
+
+    /* Ambient Environmental Day/Night Shader Engine */
+    const daySky = document.getElementById("daySky");
+    const oceanLayer = document.getElementById("oceanLayer");
+    const glacierLayer = document.getElementById("glacierLayer");
+    const heroPenguin = document.getElementById("cookie");
+
+    function updateEnvironmentLighting() {
+        const totalCycleMs = 1200000;
+        const timeIntoCycle = Date.now() % totalCycleMs;
+        const progress = timeIntoCycle / totalCycleMs; 
+
+        const dayIntensity = (Math.cos(progress * 2 * Math.PI - Math.PI) + 1) / 2;
+        daySky.style.opacity = dayIntensity;
+        
+        oceanLayer.style.background = `rgb(${Math.floor(3 + dayIntensity * 25)}, ${Math.floor(17 + dayIntensity * 55)}, ${Math.floor(39 + dayIntensity * 65)})`;
+        glacierLayer.style.filter = `brightness(${0.35 + dayIntensity * 0.65}) contrast(${0.9 + dayIntensity * 0.1})`;
+        heroPenguin.style.filter = `drop-shadow(0 15px 30px rgba(0,0,0,0.4)) brightness(${0.4 + dayIntensity * 0.6})`;
+    }
+
+    setInterval(updateEnvironmentLighting, 1000);
+
+    let lastClick = 0, clickTimestamps = [], isFrenzy = false;
+    const cookieEl = document.getElementById("cookie");
+    const canvasEl = document.getElementById("gameCanvas");
+
+    cookieEl.onclick = (e) => {
+        let now = Date.now();
+        if (now - lastClick < 40) return;
+        lastClick = now;
+
+        playPopSound();
+
+        let dynamicGain = isFrenzy ? clickPower * 3 : clickPower;
+        count += dynamicGain;
+        
+        let rect = cookieEl.getBoundingClientRect();
+        let xOff = (e.clientX - (rect.left + rect.width/2)) / 8;
+        cookieEl.style.transform = `scale(0.92) rotate(${xOff}deg)`;
+        setTimeout(() => cookieEl.style.transform = 'scale(1) rotate(0deg)', 80);
+
+        const pop = document.createElement('div');
+        pop.className = 'pop-text';
+        pop.innerText = `+${dynamicGain.toLocaleString()}`;
+        pop.style.left = `${e.clientX - canvasEl.getBoundingClientRect().left}px`;
+        pop.style.top = `${e.clientY - canvasEl.getBoundingClientRect().top}px`;
+        if(isFrenzy) pop.style.color = '#a855f7';
+        canvasEl.appendChild(pop);
+        setTimeout(() => pop.remove(), 800);
+
+        clickTimestamps.push(now);
+        clickTimestamps = clickTimestamps.filter(t => now - t < 3000);
+        
+        if (clickTimestamps.length >= 12 && !isFrenzy) {
+            isFrenzy = true;
+        }
+        
+        document.getElementById("fill").style.height = (Math.min(clickTimestamps.length * 8.3, 100)) + "%";
+        render();
+    };
+
+    // Heartbeat Clock ticking up core currencies and the timer array
+    setInterval(() => {
+        let now = Date.now();
+        totalSecondsPlayed++; // Increments playtime every single second
+        
+        if (now - lastClick > 1200) {
+            isFrenzy = false; 
+            clickTimestamps = [];
+            document.getElementById("fill").style.height = "0%";
+            document.getElementById("status").innerText = "";
+        } else if (isFrenzy) {
+            document.getElementById("status").innerText = "MEGA FRENZY (3x)";
+        }
+        
+        count += (isFrenzy ? autoCPS * 3 : autoCPS);
+        render();
+    }, 1000);
+
+    render();
+    updateEnvironmentLighting();
+</script>
+</body>
+</html>
